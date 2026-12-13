@@ -1,1 +1,225 @@
 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniGames Hub</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+      min-height: 100vh;
+    }
+    header {
+      padding: 22px;
+      text-align: center;
+      background: #19263b;
+    }
+    header h1 { margin: 0; color: #60d9ff; }
+    nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 15px;
+      background: #1c2b43;
+    }
+    nav button, .action {
+      border: 0;
+      padding: 12px 18px;
+      border-radius: 10px;
+      background: #263c5c;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    nav button.active, .action {
+      background: #13a9d6;
+      color: #071522;
+    }
+    main {
+      width: min(700px, 92%);
+      margin: 35px auto;
+      padding: 25px;
+      background: #19263b;
+      border-radius: 18px;
+      text-align: center;
+    }
+    .game { display: none; }
+    .game.active { display: block; }
+    .big {
+      font-size: 55px;
+      font-weight: bold;
+      margin: 25px;
+    }
+    input {
+      padding: 13px;
+      border-radius: 9px;
+      border: 0;
+      width: 180px;
+      font-size: 18px;
+      text-align: center;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎮 MINIGAMES HUB</h1>
+    <p>4 mini-jeux. Un seul endroit. Défie tes amis !</p>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showGame('click')">Click Battle</button>
+    <button onclick="showGame('chrono')">Chrono parfait</button>
+    <button onclick="showGame('secret')">Nombre secret</button>
+    <button onclick="showGame('numbers')">1 à 50</button>
+  </nav>
+
+  <main>
+    <section id="click" class="game active">
+      <h2>⚡ Click Battle</h2>
+      <p>Clique le maximum de fois en 10 secondes !</p>
+      <div class="big" id="clickScore">0</div>
+      <p id="clickTime">10 secondes</p>
+      <button class="action" onclick="startClick()">Commencer</button>
+      <button class="action" id="clickButton" onclick="addClick()" disabled>CLIQUE !</button>
+    </section>
+
+    <section id="chrono" class="game">
+      <h2>⏱️ Chrono parfait</h2>
+      <p>Arrête le chronomètre au plus près de 10 secondes.</p>
+      <div class="big" id="chronoTime">0.00</div>
+      <button class="action" id="chronoButton" onclick="chronoAction()">Démarrer</button>
+      <p id="chronoResult"></p>
+    </section>
+
+    <section id="secret" class="game">
+      <h2>🔢 Nombre secret</h2>
+      <p>Devine le nombre entre 1 et 100.</p>
+      <input id="guess" type="number" min="1" max="100" placeholder="Ton nombre">
+      <button class="action" onclick="guessNumber()">Valider</button>
+      <p id="guessResult">Trouve le nombre !</p>
+      <button class="action" onclick="newSecret()">Nouvelle partie</button>
+    </section>
+
+    <section id="numbers" class="game">
+      <h2>🎯 1 à 50</h2>
+      <p>Clique sur les nombres dans l'ordre le plus vite possible !</p>
+      <div class="big" id="numberProgress">0 / 50</div>
+      <div id="numberGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px"></div>
+      <p id="numberResult"></p>
+      <button class="action" onclick="startNumbers()">Recommencer</button>
+    </section>
+  </main>
+
+  <script>
+    function showGame(id) {
+      document.querySelectorAll('.game').forEach(g => g.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+    }
+
+    let clicks = 0, clickRunning = false, clickInterval;
+    function startClick() {
+      clicks = 0;
+      clickRunning = true;
+      document.getElementById('clickScore').textContent = 0;
+      document.getElementById('clickButton').disabled = false;
+      let t = 10;
+      document.getElementById('clickTime').textContent = t + ' secondes';
+      clearInterval(clickInterval);
+      clickInterval = setInterval(() => {
+        t--;
+        document.getElementById('clickTime').textContent = t + ' secondes';
+        if (t <= 0) {
+          clearInterval(clickInterval);
+          clickRunning = false;
+          document.getElementById('clickButton').disabled = true;
+        }
+      }, 1000);
+    }
+    function addClick() {
+      if (!clickRunning) return;
+      clicks++;
+      document.getElementById('clickScore').textContent = clicks;
+    }
+
+    let chronoStart = 0, chronoTimer = null, chronoRunning = false;
+    function chronoAction() {
+      const btn = document.getElementById('chronoButton');
+      if (!chronoRunning) {
+        chronoStart = Date.now();
+        chronoRunning = true;
+        btn.textContent = 'Arrêter';
+        document.getElementById('chronoResult').textContent = '';
+        chronoTimer = setInterval(() => {
+          document.getElementById('chronoTime').textContent =
+            ((Date.now() - chronoStart) / 1000).toFixed(2);
+        }, 20);
+      } else {
+        clearInterval(chronoTimer);
+        chronoRunning = false;
+        btn.textContent = 'Recommencer';
+        const value = (Date.now() - chronoStart) / 1000;
+        document.getElementById('chronoTime').textContent = value.toFixed(2);
+        document.getElementById('chronoResult').textContent =
+          'Écart : ' + Math.abs(10 - value).toFixed(2) + ' seconde(s) !';
+      }
+    }
+
+    let secret = Math.floor(Math.random() * 100) + 1;
+    function guessNumber() {
+      const n = Number(document.getElementById('guess').value);
+      const result = document.getElementById('guessResult');
+      if (!n || n < 1 || n > 100) {
+        result.textContent = 'Entre un nombre entre 1 et 100.';
+      } else if (n === secret) {
+        result.textContent = '🎉 Bravo, trouvé !';
+      } else {
+        result.textContent = n < secret ? 'C\'est plus grand !' : 'C\'est plus petit !';
+      }
+    }
+    function newSecret() {
+      secret = Math.floor(Math.random() * 100) + 1;
+      document.getElementById('guess').value = '';
+      document.getElementById('guessResult').textContent = 'Nouvelle partie !';
+    }
+
+    let nextNumber = 1, numberStart = 0;
+    function startNumbers() {
+      nextNumber = 1;
+      numberStart = Date.now();
+      document.getElementById('numberProgress').textContent = '0 / 50';
+      document.getElementById('numberResult').textContent = '';
+      const grid = document.getElementById('numberGrid');
+      grid.innerHTML = '';
+      const nums = Array.from({length:50}, (_,i) => i+1)
+        .sort(() => Math.random() - .5);
+      nums.forEach(n => {
+        const b = document.createElement('button');
+        b.textContent = n;
+        b.style.cssText = 'padding:12px 4px;border:0;border-radius:8px;background:#294665;color:white;cursor:pointer;font-size:16px';
+        b.onclick = () => {
+          if (n !== nextNumber) return;
+          b.disabled = true;
+          b.style.background = '#168b70';
+          nextNumber++;
+          document.getElementById('numberProgress').textContent = (nextNumber-1) + ' / 50';
+          if (nextNumber === 51) {
+            document.getElementById('numberResult').textContent =
+              'Terminé en ' + ((Date.now()-numberStart)/1000).toFixed(2) + ' secondes !';
+          }
+        };
+        grid.appendChild(b);
+      });
+    }
+    startNumbers();
+  </script>
+</body>
+</html>
