@@ -220,5 +220,35 @@
     }
     startNumbers();
   </script>
+  
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+  import {
+    getAuth,
+    signInAnonymously
+  } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+  import {
+    getFirestore
+  } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC7GmT2dpAE41SUBdPe_W2rXp4NO9rlAlM",
+    authDomain: "minigames-hub-8ceb5.firebaseapp.com",
+    projectId: "minigames-hub-8ceb5",
+    storageBucket: "minigames-hub-8ceb5.firebasestorage.app",
+    messagingSenderId: "1006950354393",
+    appId: "1:1006950354393:web:a335763b74a80278f25dc8"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  signInAnonymously(auth)
+    .then(() => console.log("MiniGames Hub connecté à Firebase !"))
+    .catch(error => console.error("Erreur Firebase :", error));
+</script>
+</body>
+</html>
 </body>
 </html>
