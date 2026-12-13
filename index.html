@@ -1,11 +1,14 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MiniGames Hub</title>
+
   <style>
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: Arial, sans-serif;
@@ -13,12 +16,24 @@
       color: white;
       min-height: 100vh;
     }
+
     header {
       padding: 22px;
       text-align: center;
       background: #19263b;
     }
-    header h1 { margin: 0; color: #60d9ff; }
+
+    header h1 {
+      margin: 0;
+      color: #60d9ff;
+    }
+
+    #connection {
+      font-size: 13px;
+      margin-top: 10px;
+      color: #ffd166;
+    }
+
     nav {
       display: flex;
       justify-content: center;
@@ -27,6 +42,7 @@
       padding: 15px;
       background: #1c2b43;
     }
+
     nav button, .action {
       border: 0;
       padding: 12px 18px;
@@ -36,10 +52,12 @@
       cursor: pointer;
       font-weight: bold;
     }
+
     nav button.active, .action {
       background: #13a9d6;
       color: #071522;
     }
+
     main {
       width: min(700px, 92%);
       margin: 35px auto;
@@ -48,13 +66,16 @@
       border-radius: 18px;
       text-align: center;
     }
+
     .game { display: none; }
     .game.active { display: block; }
+
     .big {
       font-size: 55px;
       font-weight: bold;
       margin: 25px;
     }
+
     input {
       padding: 13px;
       border-radius: 9px;
@@ -63,23 +84,51 @@
       font-size: 18px;
       text-align: center;
     }
-    button:disabled { opacity: .5; cursor: not-allowed; }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    #numberGrid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    #numberGrid button {
+      padding: 12px 4px;
+      border: 0;
+      border-radius: 8px;
+      background: #294665;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    #numberGrid button.done {
+      background: #168b70;
+    }
   </style>
 </head>
+
 <body>
+
   <header>
     <h1>🎮 MINIGAMES HUB</h1>
     <p>4 mini-jeux. Un seul endroit. Défie tes amis !</p>
+    <div id="connection">🟡 Connexion à Firebase...</div>
   </header>
 
   <nav>
-    <button class="active" onclick="showGame('click')">Click Battle</button>
-    <button onclick="showGame('chrono')">Chrono parfait</button>
-    <button onclick="showGame('secret')">Nombre secret</button>
-    <button onclick="showGame('numbers')">1 à 50</button>
+    <button class="active" data-game="click" onclick="showGame('click', this)">Click Battle</button>
+    <button data-game="chrono" onclick="showGame('chrono', this)">Chrono parfait</button>
+    <button data-game="secret" onclick="showGame('secret', this)">Nombre secret</button>
+    <button data-game="numbers" onclick="showGame('numbers', this)">1 à 50</button>
   </nav>
 
   <main>
+
     <section id="click" class="game active">
       <h2>⚡ Click Battle</h2>
       <p>Clique le maximum de fois en 10 secondes !</p>
@@ -110,32 +159,54 @@
       <h2>🎯 1 à 50</h2>
       <p>Clique sur les nombres dans l'ordre le plus vite possible !</p>
       <div class="big" id="numberProgress">0 / 50</div>
-      <div id="numberGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px"></div>
+      <div id="numberGrid"></div>
       <p id="numberResult"></p>
       <button class="action" onclick="startNumbers()">Recommencer</button>
     </section>
+
   </main>
 
   <script>
-    function showGame(id) {
-      document.querySelectorAll('.game').forEach(g => g.classList.remove('active'));
+    // NAVIGATION
+
+    function showGame(id, button) {
+      document.querySelectorAll('.game').forEach(game => {
+        game.classList.remove('active');
+      });
+
       document.getElementById(id).classList.add('active');
-      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-      event.currentTarget.classList.add('active');
+
+      document.querySelectorAll('nav button').forEach(btn => {
+        btn.classList.remove('active');
+      });
+
+      button.classList.add('active');
     }
 
-    let clicks = 0, clickRunning = false, clickInterval;
+    // CLICK BATTLE
+
+    let clicks = 0;
+    let clickRunning = false;
+    let clickInterval;
+
     function startClick() {
       clicks = 0;
       clickRunning = true;
+
       document.getElementById('clickScore').textContent = 0;
       document.getElementById('clickButton').disabled = false;
+
       let t = 10;
+
       document.getElementById('clickTime').textContent = t + ' secondes';
+
       clearInterval(clickInterval);
+
       clickInterval = setInterval(() => {
         t--;
+
         document.getElementById('clickTime').textContent = t + ' secondes';
+
         if (t <= 0) {
           clearInterval(clickInterval);
           clickRunning = false;
@@ -143,111 +214,179 @@
         }
       }, 1000);
     }
+
     function addClick() {
       if (!clickRunning) return;
+
       clicks++;
       document.getElementById('clickScore').textContent = clicks;
     }
 
-    let chronoStart = 0, chronoTimer = null, chronoRunning = false;
+    // CHRONO PARFAIT
+
+    let chronoStart = 0;
+    let chronoTimer = null;
+    let chronoRunning = false;
+
     function chronoAction() {
       const btn = document.getElementById('chronoButton');
+
       if (!chronoRunning) {
         chronoStart = Date.now();
         chronoRunning = true;
+
         btn.textContent = 'Arrêter';
+
         document.getElementById('chronoResult').textContent = '';
+
         chronoTimer = setInterval(() => {
           document.getElementById('chronoTime').textContent =
             ((Date.now() - chronoStart) / 1000).toFixed(2);
         }, 20);
+
       } else {
         clearInterval(chronoTimer);
         chronoRunning = false;
+
         btn.textContent = 'Recommencer';
+
         const value = (Date.now() - chronoStart) / 1000;
+
         document.getElementById('chronoTime').textContent = value.toFixed(2);
+
         document.getElementById('chronoResult').textContent =
           'Écart : ' + Math.abs(10 - value).toFixed(2) + ' seconde(s) !';
       }
     }
 
+    // NOMBRE SECRET
+
     let secret = Math.floor(Math.random() * 100) + 1;
+
     function guessNumber() {
       const n = Number(document.getElementById('guess').value);
       const result = document.getElementById('guessResult');
-      if (!n || n < 1 || n > 100) {
-        result.textContent = 'Entre un nombre entre 1 et 100.';
+
+      if (!n || n < 1 || n > 100 || !Number.isInteger(n)) {
+        result.textContent = 'Entre un nombre entier entre 1 et 100.';
       } else if (n === secret) {
         result.textContent = '🎉 Bravo, trouvé !';
       } else {
-        result.textContent = n < secret ? 'C\'est plus grand !' : 'C\'est plus petit !';
+        result.textContent = n < secret
+          ? 'C’est plus grand !'
+          : 'C’est plus petit !';
       }
     }
+
     function newSecret() {
       secret = Math.floor(Math.random() * 100) + 1;
+
       document.getElementById('guess').value = '';
       document.getElementById('guessResult').textContent = 'Nouvelle partie !';
     }
 
-    let nextNumber = 1, numberStart = 0;
+    // JEU 1 À 50
+
+    let nextNumber = 1;
+    let numberStart = 0;
+
     function startNumbers() {
       nextNumber = 1;
       numberStart = Date.now();
+
       document.getElementById('numberProgress').textContent = '0 / 50';
       document.getElementById('numberResult').textContent = '';
+
       const grid = document.getElementById('numberGrid');
       grid.innerHTML = '';
-      const nums = Array.from({length:50}, (_,i) => i+1)
-        .sort(() => Math.random() - .5);
+
+      const nums = Array.from({length: 50}, (_, i) => i + 1)
+        .sort(() => Math.random() - 0.5);
+
       nums.forEach(n => {
         const b = document.createElement('button');
+
         b.textContent = n;
-        b.style.cssText = 'padding:12px 4px;border:0;border-radius:8px;background:#294665;color:white;cursor:pointer;font-size:16px';
+
         b.onclick = () => {
           if (n !== nextNumber) return;
+
           b.disabled = true;
-          b.style.background = '#168b70';
+          b.classList.add('done');
+
           nextNumber++;
-          document.getElementById('numberProgress').textContent = (nextNumber-1) + ' / 50';
+
+          document.getElementById('numberProgress').textContent =
+            (nextNumber - 1) + ' / 50';
+
           if (nextNumber === 51) {
             document.getElementById('numberResult').textContent =
-              'Terminé en ' + ((Date.now()-numberStart)/1000).toFixed(2) + ' secondes !';
+              'Terminé en ' +
+              ((Date.now() - numberStart) / 1000).toFixed(2) +
+              ' secondes !';
           }
         };
+
         grid.appendChild(b);
       });
     }
+
     startNumbers();
   </script>
-  
-<script type="module">
-  console.log("TEST SCRIPT OK");
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-  import {
-    getAuth,
-    signInAnonymously
-  } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import {
-    getFirestore
-  } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyC7GmT2dpAE41SUBdPe_W2rXp4NO9rlAlM",
-    authDomain: "minigames-hub-8ceb5.firebaseapp.com",
-    projectId: "minigames-hub-8ceb5",
-    storageBucket: "minigames-hub-8ceb5.firebasestorage.app",
-    messagingSenderId: "1006950354393",
-    appId: "1:1006950354393:web:a335763b74a80278f25dc8"
-  };
+  <!-- FIREBASE -->
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 
-  signInAnonymously(auth)
-    .then(() => console.log("MiniGames Hub connecté à Firebase !"))
-    .catch(error => console.error("Erreur Firebase :", error));
-</script>
+    import {
+      getAuth,
+      signInAnonymously
+    } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+    import {
+      getFirestore
+    } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+    console.log("TEST SCRIPT OK");
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC7GmT2dpAE41SUBdPe_W2rXp4NO9rlAlM",
+      authDomain: "minigames-hub-8ceb5.firebaseapp.com",
+      projectId: "minigames-hub-8ceb5",
+      storageBucket: "minigames-hub-8ceb5.firebasestorage.app",
+      messagingSenderId: "1006950354393",
+      appId: "1:1006950354393:web:a335763b74a80278f25dc8"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      console.log("Firebase initialisé !");
+
+      const connection = document.getElementById('connection');
+
+      signInAnonymously(auth)
+        .then(() => {
+          console.log("MiniGames Hub connecté à Firebase !");
+          connection.textContent = "🟢 Connecté à Firebase";
+          connection.style.color = "#65e6a5";
+        })
+        .catch(error => {
+          console.error("Erreur Firebase Auth :", error);
+          connection.textContent = "🔴 Erreur de connexion Firebase";
+          connection.style.color = "#ff7777";
+        });
+
+    } catch (error) {
+      console.error("Erreur d'initialisation Firebase :", error);
+
+      document.getElementById('connection').textContent =
+        "🔴 Firebase n'a pas pu démarrer";
+    }
+  </script>
+
 </body>
 </html>
